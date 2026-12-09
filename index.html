@@ -45,9 +45,66 @@
             <button id="pause-btn" disabled>一時停止</button>
         </div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
-    
+    <script>
+    // 手の認識は MediaPipe の Hand Landmarker（@mediapipe/tasks-vision）。
+    // 以前の @mediapipe/hands は、今の Chrome では読み込みの途中で止まるため（2026-12-09 に確認）、
+    // ゲーム本体が使う Hands・Camera・drawConnectors・drawLandmarks を、ここで同じ名前のまま用意している。
+    (function () {
+      var VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
+      var MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+      function status(t) { var el = document.getElementById('hand-status'); if (el) el.textContent = t; }
+      async function load(n) {
+        status('AI を読み込み中');
+        var vision = await import(VISION + '/vision_bundle.mjs');
+        var files = await vision.FilesetResolver.forVisionTasks(VISION + '/wasm');
+        var make = function (delegate) {
+          return vision.HandLandmarker.createFromOptions(files, {
+            baseOptions: { modelAssetPath: MODEL, delegate: delegate }, runningMode: 'VIDEO', numHands: n,
+            minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5
+          });
+        };
+        try { return await make('GPU'); } catch (e) { return await make('CPU'); }
+      }
+      window.Hands = function () { this.n = 1; this.cb = null; this.ready = null; this.last = 0; };
+      window.Hands.prototype.setOptions = function (o) { if (o && o.maxNumHands) this.n = o.maxNumHands; };
+      window.Hands.prototype.onResults = function (cb) { this.cb = cb; };
+      window.Hands.prototype.send = async function (input) {
+        if (!this.ready) this.ready = load(this.n);
+        var lm = await this.ready, img = input.image;
+        if (!img.videoWidth) return;
+        var t = Math.max(performance.now(), this.last + 1); this.last = t;
+        var r = lm.detectForVideo(img, t);
+        if (this.cb) this.cb({ image: img, multiHandLandmarks: r.landmarks || [] });
+      };
+      window.Camera = function (video, opt) { this.video = video; this.opt = opt || {}; };
+      window.Camera.prototype.start = async function () {
+        var v = this.video, opt = this.opt;
+        var stream = await navigator.mediaDevices.getUserMedia({ video: { width: opt.width || 640, height: opt.height || 480, facingMode: 'user' }, audio: false });
+        v.srcObject = stream; v.muted = true; v.playsInline = true;
+        await v.play();
+        var busy = false;
+        (function loop() {
+          requestAnimationFrame(loop);
+          if (busy || !opt.onFrame) return;
+          busy = true;
+          Promise.resolve(opt.onFrame()).catch(function (e) { console.error(e); status('AI を読み込めませんでした'); opt.onFrame = null; }).then(function () { busy = false; });
+        })();
+      };
+      window.HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+      window.drawConnectors = function (ctx, pts, pairs, style) {
+        var w = ctx.canvas.width, h = ctx.canvas.height;
+        ctx.save(); ctx.strokeStyle = (style && style.color) || '#00FF00'; ctx.lineWidth = (style && style.lineWidth) || 4;
+        pairs.forEach(function (p) { ctx.beginPath(); ctx.moveTo(pts[p[0]].x * w, pts[p[0]].y * h); ctx.lineTo(pts[p[1]].x * w, pts[p[1]].y * h); ctx.stroke(); });
+        ctx.restore();
+      };
+      window.drawLandmarks = function (ctx, pts, style) {
+        var w = ctx.canvas.width, h = ctx.canvas.height;
+        ctx.save(); ctx.fillStyle = (style && style.color) || '#FF0000';
+        pts.forEach(function (p) { ctx.beginPath(); ctx.arc(p.x * w, p.y * h, 5, 0, Math.PI * 2); ctx.fill(); });
+        ctx.restore();
+      };
+    })();
+    </script>
+
 </body>
 </html>
