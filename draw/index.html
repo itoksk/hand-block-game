@@ -463,16 +463,19 @@
     cursor = { kind: 'pointer', x: hand.pos.x, y: hand.pos.y, p: aim(el, now), shutter: 0 };
   }
   var shotAt = 0;
+  var noShot = false;   // 写真を閉じたあと、手の形を一度変えるまでは、ピースで止めても撮影を始めない
   function onHand(lm, now) {
     if (paused) { pausedHand(lm, now); return; }
     cursor = null;
     if (!lm) {
+      noShot = false;
       leave(hand.active);
       hand.raw = null; hand.active = null; hand.pos = null;
       setMode(null);
       return;
     }
     var s = handShape(lm);
+    if (s !== 'peace') noShot = false;
     if (s !== hand.raw) { hand.raw = s; hand.since = now; }
     var held = now - hand.since;
     var need = s === 'fist' ? CFG.ERASE_HOLD_MS : CFG.HOLD_MS;
@@ -504,7 +507,7 @@
         still = null;                     // ボタンのあたりでは、撮影のキープは数えない
       } else {
         if (!still || Math.hypot(hand.pos.x - still.x, hand.pos.y - still.y) > CFG.STILL_DIST * W) still = { x: hand.pos.x, y: hand.pos.y, t: now };
-        if (live && !hand.fired && !counting) sp = Math.min(1, (now - still.t) / CFG.SHUTTER_HOLD_MS);
+        if (live && !hand.fired && !counting && !noShot) sp = Math.min(1, (now - still.t) / CFG.SHUTTER_HOLD_MS);
         if (sp >= 1) { hand.fired = true; sp = 0; startCountdown(); }
       }
       cursor = { kind: 'pointer', x: hand.pos.x, y: hand.pos.y, p: prog, shutter: sp };
@@ -513,7 +516,7 @@
   // 人さし指と中指の先のまん中（画面の位置）
   function twoTips(lm) { var a = toScreen(lm[8]), b = toScreen(lm[12]); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
 
-  var MODE_TEXT = { point: 'かいている', fist: '消しゴム', open: 'パー：横にはらうとフィルターが変わる', peace: 'ピース：ボタンの上で止めると選べる／ほかの所で止めると撮影', other: '人さし指だけ立てると、かける' };
+  var MODE_TEXT = { point: 'かいている', fist: '消しゴム', open: 'パー：横にはらうとフィルターが変わる', peace: 'ピース：止めると選ぶ・撮影', other: '人さし指だけ立てると、かける' };
   var lastMode;
   function setMode(m) {
     if (m === lastMode) return; lastMode = m;
@@ -677,6 +680,7 @@
     $('shotCover').hidden = true; $('shotImg').removeAttribute('src'); $('saveLink').removeAttribute('href');
     paused = false; $('shotBtn').disabled = false;
     aim(null, 0); hand.pos = null; cursor = null; measureTargets();
+    noShot = true; still = null;   // ピースで閉じた直後に、そのままのピースでまた撮影が始まらないようにする（手の形を一度変えるまで）
   }
 
   /* ---------- 始める ---------- */
