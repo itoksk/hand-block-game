@@ -12,7 +12,7 @@
   :root {
     --ink: #0A0E27; --ink-2: #141938; --rule: #2B3158;
     --paper: #FEFEF8; --fg-2: #C9CBDA; --fg-3: #8E92AD;
-    --accent: #FF6B6B; --ai: #00F0FF;
+    --accent: #FF6B6B;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -34,7 +34,7 @@
   .stage video { transform: scaleX(-1); object-fit: fill; }
   .stage #fx { z-index: 3; pointer-events: none; }   /* 指先の目じるしは、ボタンや撮ったあとの画面より手前に出す */
 
-  /* 画面の上にならぶ道具。指先を止めても、マウスで押しても選べる */
+  /* 画面の上にならぶ道具。2 本の指（ピース）を止めても、マウスで押しても選べる */
   .tools {
     position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: center;
     flex-wrap: wrap; gap: 0.4rem 1rem; padding: 0.5rem 0.75rem; background: rgba(10, 14, 39, 0.72);
@@ -99,7 +99,6 @@
   .tools .sz i { display: block; border-radius: 50%; background: var(--paper); width: var(--d); height: var(--d); }
   .tools .sz[aria-pressed="true"] { background: var(--paper); border-color: var(--paper); }
   .tools .sz[aria-pressed="true"] i { background: var(--ink); }
-  .tools #seeBtn[aria-pressed="true"] { background: var(--ai); border-color: var(--ai); color: var(--ink); }
   .filterbar button { min-width: 44px; padding: 0.2rem 0.6rem; font-size: 1.2rem; line-height: 1; }
 
   .panel { display: grid; gap: 1.25rem; }
@@ -112,19 +111,6 @@
   .how tr.on td { color: var(--accent); }
   .panel .primary { width: 100%; font-size: 1.05rem; }
   .small { font-size: 0.8rem; color: var(--fg-3); }
-  .see p { font-size: 0.9rem; color: var(--fg-2); }
-  .see dl { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.45rem 0.75rem; font-size: 0.9rem; margin: 0.5rem 0 0.75rem; align-items: center; }
-  .see dt { color: var(--fg-3); }
-  .see dd b { font-family: "Space Grotesk", sans-serif; color: var(--ai); }
-  .fingers { display: flex; gap: 0.6rem; }
-  .fingers span { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--fg-3); }
-  .fingers span::before { content: ""; width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 1.5px solid var(--fg-3); }
-  .fingers span.up { color: var(--paper); }
-  .fingers span.up::before { background: var(--ai); border-color: var(--ai); }
-  .bar { position: relative; height: 0.6rem; background: var(--ink-2); border: 1px solid var(--rule); border-radius: 3px; flex: 1; }
-  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ai); border-radius: 2px; width: 0; }
-  .eye { display: flex; align-items: center; gap: 0.5rem; }
-  .eye b { width: 2.4rem; text-align: right; }
 
   @media (max-width: 980px) {
     .layout { grid-template-columns: 1fr; }
@@ -164,9 +150,6 @@
             <button class="dwell" id="undoBtn" disabled>ひとつ戻す</button>
             <button class="dwell" id="clearBtn">全部消す</button>
           </div>
-          <div class="group">
-            <button class="dwell" id="seeBtn" aria-pressed="false">AI が見ている点</button>
-          </div>
         </div>
         <div class="chip badge" id="badge" hidden></div>
         <div class="filterbar" id="filterbar" hidden>
@@ -193,7 +176,7 @@
             <a class="primary" id="saveLink" download>この端末に保存する</a>
             <button class="dwell" id="backBtn">閉じて続ける</button>
           </div>
-          <p class="small">保存してよいのは、自分だけが写っている写真。ほかの人が写っているときは、保存せずに閉じる。<br>「閉じて続ける」は、指先を止めても押せる。保存はマウスで押す。</p>
+          <p class="small">保存してよいのは、自分だけが写っている写真。ほかの人が写っているときは、保存せずに閉じる。<br>「閉じて続ける」は、ピースの指を止めても押せる。保存はマウスで押す。</p>
         </div>
       </div>
     </div>
@@ -204,31 +187,17 @@
         <table class="how">
           <tbody>
             <tr data-m="point"><td>人さし指だけ立てる</td><td>指先で線をかく</td></tr>
-            <tr data-m="dwell"><td>色の上で指を止める</td><td>色や太さが変わる</td></tr>
+            <tr data-m="dwell"><td>ピースで色を指す</td><td>色や太さが変わる</td></tr>
             <tr data-m="fist"><td>グー</td><td>こすった所が消える</td></tr>
             <tr data-m="open"><td>パーで横にはらう</td><td>フィルターが変わる</td></tr>
-            <tr data-m="wink"><td>片目でウィンク</td><td>目の所にハートが残る</td></tr>
-            <tr data-m="peace"><td>ピースをキープ</td><td>3 秒後に写真を撮る</td></tr>
+            <tr data-m="wink"><td>片目でウィンク</td><td>目の斜め上にハート</td></tr>
+            <tr data-m="peace"><td>ピースを止めて待つ</td><td>3 秒後に写真を撮る</td></tr>
           </tbody>
         </table>
       </section>
       <section>
         <button class="primary" id="shotBtn" disabled>写真を撮る（3 秒後）</button>
         <p class="small" style="margin-top:0.6rem">「この端末に保存する」を押すと、写真が保存されます。</p>
-      </section>
-      <section class="see">
-        <h2>AI が見ているもの</h2>
-        <p id="seeHint">画面の上の「AI が見ている点」に指先を止めると、AI が手と顔のどこを見ているかが出ます。</p>
-        <div id="seeBody" hidden>
-          <dl>
-            <dt>手の点</dt><dd><b id="handN">0</b> 個</dd>
-            <dt>立っている指</dt><dd><div class="fingers" id="fingers"><span>人</span><span>中</span><span>薬</span><span>小</span></div></dd>
-            <dt>顔の点</dt><dd><b id="faceN">0</b> 個</dd>
-            <dt>左の目の閉じ方</dt><dd><div class="eye"><div class="bar"><i id="barL"></i></div><b id="valL">0.00</b></div></dd>
-            <dt>右の目の閉じ方</dt><dd><div class="eye"><div class="bar"><i id="barR"></i></div><b id="valR">0.00</b></div></dd>
-          </dl>
-          <p>AI（MediaPipe）が出しているのは、点の位置と、目の閉じ方のような数字だけです。このアプリは、その数字に「人さし指だけ立っていたら線をかく」「片方の目だけ閉じたらハートを出す」という決まりを付けて動いています。</p>
-        </div>
       </section>
     </aside>
   </div>
@@ -245,8 +214,9 @@
     FINGER_UP: 1.15,        // 指先が、第2関節より手首から 1.15 倍以上はなれていたら「立っている」
     HOLD_MS: 100,           // 手の形がこの時間つづいたら切りかえる（一瞬の読みまちがいで線が切れないように）
     ERASE_HOLD_MS: 350,     // グーがこの時間つづいたら消しゴムにする
-    SHUTTER_HOLD_MS: 1500,  // ピースがこの時間つづいたら撮影のカウントダウンを始める
-    DWELL_MS: 600,          // 指先をボタンの上でこの時間止めたら押したことにする
+    SHUTTER_HOLD_MS: 1500,  // ピースを、ボタンのない所でこの時間止めたら撮影のカウントダウンを始める
+    DWELL_MS: 600,          // 2 本の指（ピース）をボタンの上でこの時間止めたら押したことにする
+    STILL_DIST: 0.04,       // ピースの手が、画面の横はばのこの割合より動いたら「止まっていない」（撮影のキープを数え直す）
     SMOOTH: 0.55,           // 指先のふるえをならす強さ（1 に近いほど、そのままの位置）
     SWIPE_DIST: 0.25,       // パーの手が、画面の横はばのこの割合より大きく動いたら「はらった」
     SWIPE_MS: 450,          // その動きを、この時間の中で見る
@@ -260,6 +230,9 @@
     WINK_FRAMES: 2,
     WINK_REARM_GAP: 0.1,    // 差がここまで小さくなったら、次のウィンクを受けつける
     WINK_COOLDOWN_MS: 400,
+    HEART_UP: 0.6,          // ハートを置く場所：目から上へ（左右の目の間の長さを 1 として）
+    HEART_OUT: 0.3,         //                    目から顔の外がわへ
+    HEART_SIZE: 0.17,       // ハートの大きさ（左右の目の間の長さを 1 として、ハートの半分のはば）
     UNDO_MAX: 12
   };
   var VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
@@ -270,7 +243,6 @@
   var SIZES = [['細い', 6], ['ふつう', 12], ['太い', 24]];
   var HEART = '#FF4F7B';
   var TAU = Math.PI * 2;
-  var HAND_LINES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
 
   var $ = function (id) { return document.getElementById(id); };
   var video = $('video'), look = $('look'), paint = $('paint'), fx = $('fx'), stage = $('stage');
@@ -280,8 +252,7 @@
   var hearts = [];            // {x, y, s, rot, born}
   var undo = [];              // {canvas, hearts}
   var handLm = null, faceLm = null;
-  var running = false, paused = false, counting = false, manual = false, see = false;
-  var seen = { hand: null, face: null, fingers: [false, false, false, false], blinkL: 0, blinkR: 0 };   // AI が最後に出した結果
+  var running = false, paused = false, counting = false, manual = false;
 
   /* ---------- フィルター（映像の色を変え、上にうすい模様を重ねる） ---------- */
   var noiseTile = null;
@@ -429,7 +400,7 @@
     if (hearts.length !== before) showHearts();
   }
 
-  /* ---------- 指先でボタンを押す（上で止めると押したことになる） ---------- */
+  /* ---------- 2 本の指（ピース）でボタンを押す（上で止めると押したことになる） ---------- */
   var targets = [];    // {el, x1, y1, x2, y2}（画面の中の位置。0〜1）
   var toolsBottom = 0; // 道具のならぶ帯の下のはし（0〜1）。ここより上では線をかかない
   function measureTargets() {
@@ -465,8 +436,10 @@
   var hand = { raw: null, since: 0, active: null, pos: null, fired: false };
   var swipe = { pts: [], last: -1e9 };
   var cursor = null;   // 画面に出す目じるし
+  var still = null;    // ピースの手が止まり始めた場所と時刻
   function leave(mode) {
-    if (mode === 'point') { endStroke(); aim(null, 0); }
+    if (mode === 'point') endStroke();
+    if (mode === 'peace') { aim(null, 0); still = null; }
     if (mode === 'fist') erasing = null;
   }
   function trackSwipe(lm, shape, now) {
@@ -480,27 +453,25 @@
       changeFilter(dx < 0 ? 1 : -1);   // 左へはらうと次、右へはらうと前
     }
   }
-  // 撮ったあとの画面では、かく・消すは止めて、「閉じて続ける」に指先を止める操作だけ受けつける
+  // 撮ったあとの画面では、かく・消すは止めて、「閉じて続ける」に 2 本の指を止める操作だけ受けつける
   function pausedHand(lm, now) {
     cursor = null;
-    if (!lm || handShape(lm) !== 'point' || now - shotAt < 800) { aim(null, now); hand.pos = null; return; }
-    var tip = toScreen(lm[8]);
+    if (!lm || handShape(lm) !== 'peace' || now - shotAt < 800) { aim(null, now); hand.pos = null; return; }
+    var tip = twoTips(lm);
     hand.pos = hand.pos ? { x: hand.pos.x + (tip.x - hand.pos.x) * CFG.SMOOTH, y: hand.pos.y + (tip.y - hand.pos.y) * CFG.SMOOTH } : tip;
     var el = targetAt(hand.pos); if (el !== $('backBtn')) el = null;
-    cursor = { kind: 'pen', x: hand.pos.x, y: hand.pos.y, p: aim(el, now) };
+    cursor = { kind: 'pointer', x: hand.pos.x, y: hand.pos.y, p: aim(el, now), shutter: 0 };
   }
   var shotAt = 0;
   function onHand(lm, now) {
     if (paused) { pausedHand(lm, now); return; }
-    cursor = null; seen.hand = lm;
+    cursor = null;
     if (!lm) {
       leave(hand.active);
       hand.raw = null; hand.active = null; hand.pos = null;
-      seen.fingers = [false, false, false, false];
       setMode(null);
       return;
     }
-    seen.fingers = fingersUp(lm);
     var s = handShape(lm);
     if (s !== hand.raw) { hand.raw = s; hand.since = now; }
     var held = now - hand.since;
@@ -516,10 +487,8 @@
     if (hand.active === 'point') {
       var tip = toScreen(lm[8]);
       hand.pos = hand.pos ? { x: hand.pos.x + (tip.x - hand.pos.x) * CFG.SMOOTH, y: hand.pos.y + (tip.y - hand.pos.y) * CFG.SMOOTH } : tip;
-      var el = live ? targetAt(hand.pos) : null;
-      var prog = aim(el, now);
-      if (live && !el && hand.pos.y / H > toolsBottom) strokeTo(hand.pos); else endStroke();
-      cursor = { kind: 'pen', x: hand.pos.x, y: hand.pos.y, p: prog };
+      if (live && hand.pos.y / H > toolsBottom) strokeTo(hand.pos); else endStroke();   // 1 本の指は線をかくだけ。ボタンは押さない
+      cursor = { kind: 'pen', x: hand.pos.x, y: hand.pos.y };
     } else if (hand.active === 'fist') {
       var a = toScreen(lm[0]), b = toScreen(lm[5]), c = toScreen(lm[17]);
       var palm = { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 };
@@ -527,13 +496,24 @@
       if (live) eraseAt(palm, r);
       cursor = { kind: 'eraser', x: palm.x, y: palm.y, r: r };
     } else if (hand.active === 'peace') {
-      var t1 = toScreen(lm[8]), t2 = toScreen(lm[12]);
-      var sp = live ? Math.min(1, (now - hand.since) / CFG.SHUTTER_HOLD_MS) : 0;
-      if (!hand.fired && !counting) cursor = { kind: 'ring', x: (t1.x + t2.x) / 2, y: (t1.y + t2.y) / 2, p: sp };
-      if (sp >= 1 && !hand.fired) { hand.fired = true; startCountdown(); }
+      var mid = twoTips(lm);
+      hand.pos = hand.pos ? { x: hand.pos.x + (mid.x - hand.pos.x) * CFG.SMOOTH, y: hand.pos.y + (mid.y - hand.pos.y) * CFG.SMOOTH } : mid;
+      var el = live ? targetAt(hand.pos) : null;
+      var prog = aim(el, now), sp = 0;
+      if (el || hand.pos.y / H <= toolsBottom) {
+        still = null;                     // ボタンのあたりでは、撮影のキープは数えない
+      } else {
+        if (!still || Math.hypot(hand.pos.x - still.x, hand.pos.y - still.y) > CFG.STILL_DIST * W) still = { x: hand.pos.x, y: hand.pos.y, t: now };
+        if (live && !hand.fired && !counting) sp = Math.min(1, (now - still.t) / CFG.SHUTTER_HOLD_MS);
+        if (sp >= 1) { hand.fired = true; sp = 0; startCountdown(); }
+      }
+      cursor = { kind: 'pointer', x: hand.pos.x, y: hand.pos.y, p: prog, shutter: sp };
     }
   }
-  var MODE_TEXT = { point: 'かいている', fist: '消しゴム', open: 'パー：横にはらうとフィルターが変わる', peace: 'ピースをキープで撮影', other: '人さし指だけ立てると、かける' };
+  // 人さし指と中指の先のまん中（画面の位置）
+  function twoTips(lm) { var a = toScreen(lm[8]), b = toScreen(lm[12]); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+
+  var MODE_TEXT = { point: 'かいている', fist: '消しゴム', open: 'パー：横にはらうとフィルターが変わる', peace: 'ピース：ボタンの上で止めると選べる／ほかの所で止めると撮影', other: '人さし指だけ立てると、かける' };
   var lastMode;
   function setMode(m) {
     if (m === lastMode) return; lastMode = m;
@@ -575,26 +555,28 @@
   }
   function onFace(result, now) {
     var lm = result && result.faceLandmarks && result.faceLandmarks[0];
-    seen.face = lm || null;
-    if (!lm) { wink.n = 0; seen.blinkL = seen.blinkR = 0; return; }
+    if (!lm) { wink.n = 0; return; }
     // eyeBlinkLeft は本人の左目。鏡の向きの画面では、左がわに映る目
     var bl = blink(result, 'eyeBlinkLeft'), br = blink(result, 'eyeBlinkRight');
-    seen.blinkL = bl; seen.blinkR = br;
     var e1 = eyeInfo(lm, 33, 133, 159, 145), e2 = eyeInfo(lm, 263, 362, 386, 374);
     var wide = Math.max(e1.open, e2.open);
     var ratio = wide >= CFG.WINK_OPEN_MIN ? Math.min(e1.open, e2.open) / wide : 1;
     if (!winkStep(wink, bl, br, ratio, now)) return;
     // どちらの目を閉じたかは、目のまわりの点から決める（閉じた目の場所にハートを置くため）
-    var e = e1.open < e2.open ? e1 : e2;
-    var eyeDist = Math.hypot((e1.cx - e2.cx) * W, (e1.cy - e2.cy) * H);
-    addHeart((1 - e.cx) * W, e.cy * H, eyeDist, now);
+    var e = e1.open < e2.open ? e1 : e2, o = e === e1 ? e2 : e1;
+    var ax = (1 - e.cx) * W, ay = e.cy * H, bx = (1 - o.cx) * W, by = o.cy * H;
+    var eyeDist = Math.hypot(ax - bx, ay - by) || 1;
+    // ハートは目にかぶらないように、閉じた目の斜め上（顔の外がわ・まゆの上あたり）に置く。顔がかたむいていても同じ向きになる
+    var ux = (ax - bx) / eyeDist, uy = (ay - by) / eyeDist;      // もう片方の目から、閉じた目へ向かう向き（外がわ）
+    var nx = uy, ny = -ux; if (ny > 0) { nx = -nx; ny = -ny; }    // 目を結ぶ線に直角で、上へ向かう向き
+    addHeart(ax + (ux * CFG.HEART_OUT + nx * CFG.HEART_UP) * eyeDist, ay + (uy * CFG.HEART_OUT + ny * CFG.HEART_UP) * eyeDist, eyeDist, now);
   }
   function addHeart(x, y, eyeDist, now) {
     snapshot();
-    var j = eyeDist * 0.3;
+    var j = eyeDist * 0.12;
     hearts.push({
       x: x + (Math.random() * 2 - 1) * j, y: y + (Math.random() * 2 - 1) * j,
-      s: Math.max(18 * W / 1280, eyeDist * (0.3 + Math.random() * 0.12)),
+      s: Math.max(11 * W / 1280, eyeDist * (CFG.HEART_SIZE + Math.random() * 0.06)),
       rot: (Math.random() * 2 - 1) * 0.35, born: now
     });
     showHearts();
@@ -606,7 +588,7 @@
     row.classList.add('on'); setTimeout(function () { if (lastMode !== m) row.classList.remove('on'); }, 700);
   }
 
-  /* ---------- 画面にかさねる絵（ハート・目じるし・AI が見ている点） ---------- */
+  /* ---------- 画面にかさねる絵（ハートと目じるし） ---------- */
   function heartPath(c, x, y, s, rot) {
     c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
     c.beginPath();
@@ -627,24 +609,9 @@
       c.lineWidth = Math.max(2, h.s * 0.12); c.strokeStyle = '#FEFEF8'; c.lineJoin = 'round'; c.stroke();
     }
   }
-  function drawSeen(c) {
-    var k = W / 1280, i, p;
-    if (seen.face) {
-      c.fillStyle = 'rgba(254,254,248,0.75)';
-      for (i = 0; i < seen.face.length; i++) { p = toScreen(seen.face[i]); c.fillRect(p.x - k, p.y - k, 2 * k, 2 * k); }
-      c.fillStyle = '#00F0FF';
-      [33, 133, 159, 145, 263, 362, 386, 374].forEach(function (n) { p = toScreen(seen.face[n]); c.beginPath(); c.arc(p.x, p.y, 3.5 * k, 0, TAU); c.fill(); });
-    }
-    if (seen.hand) {
-      c.strokeStyle = '#FEFEF8'; c.lineWidth = 3 * k; c.lineCap = 'round';
-      HAND_LINES.forEach(function (l) { var a = toScreen(seen.hand[l[0]]), b = toScreen(seen.hand[l[1]]); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); });
-      c.fillStyle = '#00F0FF';
-      for (i = 0; i < seen.hand.length; i++) { p = toScreen(seen.hand[i]); c.beginPath(); c.arc(p.x, p.y, 5 * k, 0, TAU); c.fill(); }
-    }
-  }
   function renderFx(now) {
     fctx.clearRect(0, 0, W, H);
-    if (!paused) { if (see) drawSeen(fctx); drawHearts(fctx, now, false); }
+    if (!paused) drawHearts(fctx, now, false);
     if (!cursor) return;
     var k = W / 1280;
     if (cursor.kind === 'pen') {
@@ -652,29 +619,21 @@
       fctx.beginPath(); fctx.arc(cursor.x, cursor.y, pr, 0, TAU);
       fctx.fillStyle = pen.color; fctx.globalAlpha = 0.55; fctx.fill(); fctx.globalAlpha = 1;
       fctx.lineWidth = 3 * k; fctx.strokeStyle = '#FEFEF8'; fctx.stroke();
-      if (cursor.p > 0) ring(cursor.x, cursor.y, 30 * k, cursor.p, k);
     } else if (cursor.kind === 'eraser') {
       fctx.beginPath(); fctx.arc(cursor.x, cursor.y, cursor.r, 0, TAU);
       fctx.fillStyle = 'rgba(254,254,248,0.16)'; fctx.fill();
       fctx.setLineDash([10 * k, 8 * k]); fctx.lineWidth = 3 * k; fctx.strokeStyle = '#FEFEF8'; fctx.stroke(); fctx.setLineDash([]);
-    } else if (cursor.kind === 'ring') {
-      ring(cursor.x, cursor.y, 46 * k, cursor.p, k);
+    } else if (cursor.kind === 'pointer') {
+      fctx.beginPath(); fctx.arc(cursor.x, cursor.y, 12 * k, 0, TAU);
+      fctx.fillStyle = 'rgba(10,14,39,0.55)'; fctx.fill(); fctx.lineWidth = 3 * k; fctx.strokeStyle = '#FEFEF8'; fctx.stroke();
+      if (cursor.p > 0) ring(cursor.x, cursor.y, 30 * k, cursor.p, k);            // ボタンを押すまで
+      if (cursor.shutter > 0) ring(cursor.x, cursor.y, 46 * k, cursor.shutter, k);  // 撮影が始まるまで
     }
   }
   function ring(x, y, r, p, k) {
     fctx.lineWidth = 8 * k; fctx.lineCap = 'round';
     fctx.beginPath(); fctx.arc(x, y, r, 0, TAU); fctx.strokeStyle = 'rgba(254,254,248,0.35)'; fctx.stroke();
     fctx.beginPath(); fctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * p); fctx.strokeStyle = '#FF6B6B'; fctx.stroke();
-  }
-  var lastSeeT = 0;
-  function renderSee(now) {
-    if (!see || now - lastSeeT < 100) return; lastSeeT = now;
-    $('handN').textContent = seen.hand ? seen.hand.length : 0;
-    $('faceN').textContent = seen.face ? seen.face.length : 0;
-    var f = $('fingers').children;
-    for (var i = 0; i < f.length; i++) f[i].classList.toggle('up', !!seen.fingers[i]);
-    $('barL').style.width = Math.round(seen.blinkL * 100) + '%'; $('valL').textContent = seen.blinkL.toFixed(2);
-    $('barR').style.width = Math.round(seen.blinkR * 100) + '%'; $('valR').textContent = seen.blinkR.toFixed(2);
   }
 
   /* ---------- 写真を撮る ---------- */
@@ -786,10 +745,10 @@
       } catch (e) { console.error(e); }
       cost = cost * 0.9 + (performance.now() - now) * 0.1;
     }
-    renderFx(now); renderSee(now);
+    renderFx(now);
   }
 
-  /* ---------- ボタン（指先を止めても、マウスで押しても同じ） ---------- */
+  /* ---------- ボタン（ピースの指を止めても、マウスで押しても同じ） ---------- */
   function pressGroup(box, btn) {
     var all = box.querySelectorAll('button');
     for (var i = 0; i < all.length; i++) all[i].setAttribute('aria-pressed', all[i] === btn ? 'true' : 'false');
@@ -816,10 +775,6 @@
   $('clearBtn').addEventListener('click', function () { endStroke(); erasing = null; clearAll(); });
   $('prevF').addEventListener('click', function () { changeFilter(-1); });
   $('nextF').addEventListener('click', function () { changeFilter(1); });
-  $('seeBtn').addEventListener('click', function () {
-    see = !see; $('seeBtn').setAttribute('aria-pressed', see ? 'true' : 'false');
-    $('seeBody').hidden = !see; $('seeHint').hidden = see;
-  });
   $('backBtn').addEventListener('click', closeShot);
   $('shotImg').addEventListener('load', measureTargets);   // 写真が出るとボタンの位置が動くので、測り直す
   window.addEventListener('resize', fit);
@@ -828,7 +783,7 @@
   // 動作の確認用（手や顔の点を外から入れて、かく・消す・ハート・フィルター・撮影を試す）
   window.__oekaki = {
     CFG: CFG, manual: function (v) { manual = v; }, handShape: handShape, winkStep: winkStep, onHand: onHand, onFace: onFace, compose: compose,
-    state: function () { return { hearts: hearts.length, undo: undo.length, mode: hand.active, paused: paused, counting: counting, W: W, H: H, color: pen.color, size: pen.size, filter: FILTERS[filterI].name, see: see, toolsBottom: toolsBottom, targets: targets.length }; },
+    state: function () { return { hearts: hearts.length, undo: undo.length, mode: hand.active, paused: paused, counting: counting, W: W, H: H, color: pen.color, size: pen.size, filter: FILTERS[filterI].name, toolsBottom: toolsBottom, targets: targets.length }; },
     detect: function (img) { var ts = lastTs = lastTs + 1; return { hand: handLm.detectForVideo(img, ts), face: faceLm.detectForVideo(img, ts) }; }
   };
 })();
