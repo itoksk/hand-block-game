@@ -32,6 +32,7 @@
   .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; overflow: hidden; border-radius: 6px; }
   .stage video, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .stage video { transform: scaleX(-1); object-fit: fill; }
+  .stage #fx { z-index: 3; pointer-events: none; }   /* 指先の目じるしは、ボタンや撮ったあとの画面より手前に出す */
 
   /* 画面の上にならぶ道具。指先を止めても、マウスで押しても選べる */
   .tools {
@@ -181,7 +182,7 @@
 
         <div class="cover" id="startCover">
           <h2>指で空中に絵をかいて、写真を撮ろう</h2>
-          <p>カメラに映った手と顔を AI が認識します。キーボードもマウスも使わずに、手と顔の動きだけで遊べます。</p>
+          <p>カメラに映った手と顔を AI が認識します。始めたあとは、キーボードもマウスも使わずに、手と顔の動きだけで遊べます。</p>
           <button class="primary" id="startBtn">カメラを始める</button>
           <p class="msg" id="startMsg" role="status"></p>
         </div>
@@ -190,9 +191,9 @@
           <img id="shotImg" alt="撮った写真">
           <div class="row">
             <a class="primary" id="saveLink" download>この端末に保存する</a>
-            <button id="backBtn">閉じて続ける</button>
+            <button class="dwell" id="backBtn">閉じて続ける</button>
           </div>
-          <p class="small">保存してよいのは、自分だけが写っている写真。ほかの人が写っているときは、保存せずに閉じる。</p>
+          <p class="small">保存してよいのは、自分だけが写っている写真。ほかの人が写っているときは、保存せずに閉じる。<br>「閉じて続ける」は、指先を止めても押せる。保存はマウスで押す。</p>
         </div>
       </div>
     </div>
@@ -255,6 +256,7 @@
     WINK_GAP: 0.18,         //       左右の値の差がこれより大きい（両目のまばたきでは差が小さい）
     WINK_EYE_RATIO: 0.5,    // （い）まぶたの開きぐあいが、もう片方の目の半分より小さく、
     WINK_GAP_MIN: 0.08,     //       左右の値の差も少しはある
+    WINK_OPEN_MIN: 0.12,    //       開いているほうの目は、ちゃんと開いている（両目を閉じた瞬間は数えない）
     WINK_FRAMES: 2,
     WINK_REARM_GAP: 0.1,    // 差がここまで小さくなったら、次のウィンクを受けつける
     WINK_COOLDOWN_MS: 400,
@@ -468,7 +470,7 @@
     if (mode === 'fist') erasing = null;
   }
   function trackSwipe(lm, shape, now) {
-    if (shape !== 'open' && shape !== 'other') { swipe.pts = []; return; }
+    if (shape !== 'open' && shape !== 'other') return;   // 速い動きで手を一瞬見失っても、それまでの動きは残しておく
     var p = { x: 1 - lm[9].x, y: lm[9].y, t: now };
     swipe.pts.push(p);
     while (swipe.pts.length && swipe.pts[0].t < now - CFG.SWIPE_MS) swipe.pts.shift();
@@ -478,11 +480,22 @@
       changeFilter(dx < 0 ? 1 : -1);   // 左へはらうと次、右へはらうと前
     }
   }
+  // 撮ったあとの画面では、かく・消すは止めて、「閉じて続ける」に指先を止める操作だけ受けつける
+  function pausedHand(lm, now) {
+    cursor = null;
+    if (!lm || handShape(lm) !== 'point' || now - shotAt < 800) { aim(null, now); hand.pos = null; return; }
+    var tip = toScreen(lm[8]);
+    hand.pos = hand.pos ? { x: hand.pos.x + (tip.x - hand.pos.x) * CFG.SMOOTH, y: hand.pos.y + (tip.y - hand.pos.y) * CFG.SMOOTH } : tip;
+    var el = targetAt(hand.pos); if (el !== $('backBtn')) el = null;
+    cursor = { kind: 'pen', x: hand.pos.x, y: hand.pos.y, p: aim(el, now) };
+  }
+  var shotAt = 0;
   function onHand(lm, now) {
+    if (paused) { pausedHand(lm, now); return; }
     cursor = null; seen.hand = lm;
     if (!lm) {
       leave(hand.active);
-      hand.raw = null; hand.active = null; hand.pos = null; swipe.pts = [];
+      hand.raw = null; hand.active = null; hand.pos = null;
       seen.fingers = [false, false, false, false];
       setMode(null);
       return;
@@ -568,7 +581,8 @@
     var bl = blink(result, 'eyeBlinkLeft'), br = blink(result, 'eyeBlinkRight');
     seen.blinkL = bl; seen.blinkR = br;
     var e1 = eyeInfo(lm, 33, 133, 159, 145), e2 = eyeInfo(lm, 263, 362, 386, 374);
-    var ratio = Math.min(e1.open, e2.open) / (Math.max(e1.open, e2.open) || 1e-6);
+    var wide = Math.max(e1.open, e2.open);
+    var ratio = wide >= CFG.WINK_OPEN_MIN ? Math.min(e1.open, e2.open) / wide : 1;
     if (!winkStep(wink, bl, br, ratio, now)) return;
     // どちらの目を閉じたかは、目のまわりの点から決める（閉じた目の場所にハートを置くため）
     var e = e1.open < e2.open ? e1 : e2;
@@ -630,9 +644,8 @@
   }
   function renderFx(now) {
     fctx.clearRect(0, 0, W, H);
-    if (see && !paused) drawSeen(fctx);
-    drawHearts(fctx, now, false);
-    if (!cursor || paused) return;
+    if (!paused) { if (see) drawSeen(fctx); drawHearts(fctx, now, false); }
+    if (!cursor) return;
     var k = W / 1280;
     if (cursor.kind === 'pen') {
       var pr = pen.size * k / 2 + 5 * k;
@@ -697,13 +710,14 @@
     $('saveLink').href = url;
     $('saveLink').download = 'oekaki-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '.jpg';
     leave(hand.active); hand.raw = null; hand.active = null; cursor = null;
-    paused = true; counting = false;
-    $('shotCover').hidden = false;
+    paused = true; counting = false; shotAt = performance.now(); hand.pos = null;
+    $('shotCover').hidden = false; measureTargets();
     $('backBtn').focus();
   }
   function closeShot() {
     $('shotCover').hidden = true; $('shotImg').removeAttribute('src'); $('saveLink').removeAttribute('href');
     paused = false; $('shotBtn').disabled = false;
+    aim(null, 0); hand.pos = null; cursor = null; measureTargets();
   }
 
   /* ---------- 始める ---------- */
@@ -761,14 +775,14 @@
   function tick() {
     requestAnimationFrame(tick);
     var now = performance.now();
-    if (!paused && !manual && video.readyState >= 2 && video.currentTime !== lastVideoT) {
+    if (!manual && video.readyState >= 2 && video.currentTime !== lastVideoT) {
       lastVideoT = video.currentTime; frame++;
       var ts = Math.max(now, lastTs + 1); lastTs = ts;
       try {
         var hr = handLm.detectForVideo(video, ts);
         onHand(hr.landmarks && hr.landmarks[0] || null, now);
         // 顔も毎回調べる（ウィンクは短いので）。処理が重い端末では 1 回おきにする
-        if (cost < 45 || frame % 2 === 0) onFace(faceLm.detectForVideo(video, ts), now);
+        if (!paused && (cost < 45 || frame % 2 === 0)) onFace(faceLm.detectForVideo(video, ts), now);
       } catch (e) { console.error(e); }
       cost = cost * 0.9 + (performance.now() - now) * 0.1;
     }
@@ -807,6 +821,7 @@
     $('seeBody').hidden = !see; $('seeHint').hidden = see;
   });
   $('backBtn').addEventListener('click', closeShot);
+  $('shotImg').addEventListener('load', measureTargets);   // 写真が出るとボタンの位置が動くので、測り直す
   window.addEventListener('resize', fit);
   fit();
 
