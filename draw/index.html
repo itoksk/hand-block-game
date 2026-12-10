@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>空中おえかきカメラ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0A0E27; --ink-2: #141938; --rule: #2B3158;
+    --paper: #FEFEF8; --fg-2: #C9CBDA; --fg-3: #8E92AD;
+    --accent: #FF6B6B;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
+    background: var(--ink); color: var(--paper); line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { max-width: 1500px; margin: 0 auto; padding: 1rem 1.25rem 1.5rem; }
+  header { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+  h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: 0.02em; }
+  header p { font-size: 0.85rem; color: var(--fg-3); }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.5rem; align-items: start; }
+  .stage-wrap { display: flex; justify-content: center; min-width: 0; }
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; overflow: hidden; border-radius: 6px; }
+  .stage video, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .stage video { transform: scaleX(-1); object-fit: fill; }
+
+  .badge {
+    position: absolute; left: 0.75rem; top: 0.75rem; padding: 0.3rem 0.75rem;
+    background: rgba(10, 14, 39, 0.78); color: var(--paper); font-size: 0.95rem; font-weight: 700; border-radius: 4px;
+  }
+  .hearts-n {
+    position: absolute; right: 0.75rem; top: 0.75rem; padding: 0.3rem 0.75rem;
+    background: rgba(10, 14, 39, 0.78); font-size: 0.95rem; border-radius: 4px;
+  }
+  .hearts-n b { font-family: "Space Grotesk", sans-serif; font-size: 1.15rem; margin: 0 0.2rem; }
+  .count {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: min(32vh, 16rem); color: var(--paper);
+    text-shadow: 0 0 24px rgba(10, 14, 39, 0.75); pointer-events: none;
+  }
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  .flash.on { animation: flash 0.45s ease-out; }
+  @keyframes flash { 0% { opacity: 0.9; } 100% { opacity: 0; } }
+
+  .cover {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1rem; padding: 1.5rem; text-align: center; background: rgba(10, 14, 39, 0.94);
+  }
+  .cover h2 { font-size: clamp(1.4rem, 3vw, 2rem); }
+  .cover p { max-width: 34rem; color: var(--fg-2); font-size: 0.95rem; }
+  .cover .msg { color: var(--paper); font-weight: 700; min-height: 1.7em; }
+  .cover img { max-width: min(100%, 60rem); max-height: 62%; border-radius: 4px; border: 1px solid var(--rule); }
+  .cover .row { display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: center; }
+
+  button {
+    font: inherit; font-weight: 700; color: var(--paper); background: transparent; border: 1.5px solid var(--fg-3);
+    padding: 0.6rem 1.1rem; min-height: 44px; border-radius: 4px; cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+  }
+  button:hover:not(:disabled) { border-color: var(--paper); background: rgba(254, 254, 248, 0.08); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .primary, a.primary {
+    background: var(--accent); border-color: var(--accent); color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-weight: 700;
+    padding: 0.6rem 1.1rem; min-height: 44px; border-radius: 4px; border-width: 1.5px; border-style: solid;
+  }
+  .primary:hover:not(:disabled), a.primary:hover { background: #ff8585; border-color: #ff8585; }
+
+  .panel { display: grid; gap: 1.25rem; }
+  .panel h2 { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; color: var(--fg-3); margin-bottom: 0.4rem; }
+  .how { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  .how td { padding: 0.5rem 0; border-top: 1px solid var(--rule); vertical-align: top; }
+  .how tr:first-child td { border-top: none; }
+  .how td:first-child { font-weight: 700; width: 46%; padding-right: 0.75rem; }
+  .how td:last-child { color: var(--fg-2); }
+  .how tr.on td { color: var(--accent); }
+  .swatches, .sizes { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .swatches button { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--c); }
+  .swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--paper); }
+  .swatches button:hover:not(:disabled) { background: var(--c); }
+  .sizes button { flex: 1; padding: 0.4rem 0.5rem; }
+  .sizes button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .actions .primary { grid-column: 1 / -1; font-size: 1.05rem; }
+  .small { font-size: 0.8rem; color: var(--fg-3); }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    .panel { grid-template-columns: 1fr 1fr; column-gap: 1.5rem; }
+  }
+  @media (max-width: 600px) { .panel { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .flash.on { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>空中おえかきカメラ</h1>
+    <p>映像はこのブラウザの中だけで処理し、どこにも送りません。</p>
+  </header>
+
+  <div class="layout">
+    <div class="stage-wrap" id="stageWrap">
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="paint"></canvas>
+        <canvas id="fx"></canvas>
+        <div class="badge" id="badge" hidden></div>
+        <div class="hearts-n" id="heartsBox" hidden>ハート<b id="heartsN">0</b>こ</div>
+        <div class="count" id="count" hidden></div>
+        <div class="flash" id="flash"></div>
+
+        <div class="cover" id="startCover">
+          <h2>指で空中に絵をかいて、写真を撮ろう</h2>
+          <p>カメラに映った手と顔を AI が認識します。人さし指でかき、片目でウィンクするとハートが残ります。</p>
+          <button class="primary" id="startBtn">カメラを始める</button>
+          <p class="msg" id="startMsg" role="status"></p>
+        </div>
+
+        <div class="cover" id="shotCover" hidden>
+          <img id="shotImg" alt="撮った写真">
+          <div class="row">
+            <a class="primary" id="saveLink" download>この端末に保存する</a>
+            <button id="backBtn">閉じて続ける</button>
+          </div>
+          <p class="small">保存してよいのは、自分だけが写っている写真。ほかの人が写っているときは、保存せずに閉じる。</p>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <section>
+        <h2>手と顔の動き</h2>
+        <table class="how">
+          <tbody>
+            <tr data-m="point"><td>人さし指だけ立てる</td><td>指先で線をかく</td></tr>
+            <tr data-m="fist"><td>グー</td><td>かかずに手を動かす</td></tr>
+            <tr data-m="open"><td>パー</td><td>こすった所が消える</td></tr>
+            <tr data-m="peace"><td>ピースをキープ</td><td>3 秒後に写真を撮る</td></tr>
+            <tr data-m="wink"><td>片目でウィンク</td><td>目の所にハートが残る</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section>
+        <h2>ペンの色</h2>
+        <div class="swatches" id="swatches"></div>
+      </section>
+      <section>
+        <h2>ペンの太さ</h2>
+        <div class="sizes" id="sizes"></div>
+      </section>
+      <section>
+        <div class="actions">
+          <button class="primary" id="shotBtn" disabled>写真を撮る（3 秒後）</button>
+          <button id="undoBtn" disabled>ひとつ戻す</button>
+          <button id="clearBtn" disabled>全部消す</button>
+        </div>
+        <p class="small" style="margin-top:0.6rem">「この端末に保存する」を押すと、写真が保存されます。</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     調整する数字はここにまとめてある
+     ============================================================ */
+  var CFG = {
+    FINGER_UP: 1.15,        // 指先が、第2関節より手首から 1.15 倍以上はなれていたら「立っている」
+    HOLD_MS: 100,           // 手の形がこの時間つづいたら切りかえる（一瞬の読みまちがいで線が切れないように）
+    ERASE_HOLD_MS: 350,     // パーがこの時間つづいたら消しゴムにする
+    SHUTTER_HOLD_MS: 1500,  // ピースがこの時間つづいたら撮影のカウントダウンを始める
+    SMOOTH: 0.55,           // 指先のふるえをならす強さ（1 に近いほど、そのままの位置）
+    WINK_CLOSED: 0.45,      // 閉じたほうの目の「まばたき」の値がこれより大きい
+    WINK_GAP: 0.25,         // 閉じた目と開いた目の値の差がこれより大きい（両目のまばたきではハートを出さない）
+    WINK_HOLD_MS: 120,      // その状態がこの時間つづいたらウィンク
+    WINK_REARM_GAP: 0.12,   // 差がここまで小さくなったら、次のウィンクを受けつける
+    WINK_COOLDOWN_MS: 450,
+    UNDO_MAX: 12
+  };
+  var VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
+  var HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+  var FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+  var COLORS = ['#FEFEF8', '#FF6B6B', '#FFD93D', '#00F0FF', '#5BE584', '#A78BFA'];
+  var COLOR_NAMES = ['白', '赤', '黄', '水色', '緑', 'むらさき'];
+  var SIZES = [['細い', 6], ['ふつう', 12], ['太い', 24]];
+  var HEART = '#FF4F7B';
+  var TAU = Math.PI * 2;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var video = $('video'), paint = $('paint'), fx = $('fx'), stage = $('stage');
+  var pctx = paint.getContext('2d'), fctx = fx.getContext('2d');
+  var W = 1280, H = 720;
+  var pen = { color: COLORS[1], size: SIZES[1][1] };
+  var hearts = [];            // {x, y, s, rot, born}
+  var undo = [];              // {canvas, hearts}
+  var handLm = null, faceLm = null;
+  var running = false, paused = false, counting = false, manual = false;
+
+  /* ---------- 手の形を決める ---------- */
+  // lm は 21 個の点（x, y は 0〜1）。指が立っているかどうかを、手首からの距離でくらべる
+  function handShape(lm) {
+    var ar = W / H, w = lm[0];
+    var d = function (a, b) { return Math.hypot((a.x - b.x) * ar, a.y - b.y); };
+    var up = function (tip, pip) { return d(lm[tip], w) > d(lm[pip], w) * CFG.FINGER_UP; };
+    var f = [up(8, 6), up(12, 10), up(16, 14), up(20, 18)];
+    var n = f.filter(Boolean).length;
+    if (n === 0) return 'fist';
+    if (f[0] && !f[1] && !f[2] && !f[3]) return 'point';
+    if (f[0] && f[1] && !f[2] && !f[3]) return 'peace';
+    if (n === 4) return 'open';
+    return 'other';
+  }
+  // カメラの点（0〜1）を、鏡のように左右を入れかえた画面の位置にする
+  function toScreen(p) { return { x: (1 - p.x) * W, y: p.y * H }; }
+
+  /* ---------- かく・消す ---------- */
+  function snapshot() {
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    c.getContext('2d').drawImage(paint, 0, 0);
+    undo.push({ canvas: c, hearts: hearts.slice() });
+    if (undo.length > CFG.UNDO_MAX) undo.shift();
+    $('undoBtn').disabled = false;
+  }
+  function undoOnce() {
+    var s = undo.pop(); if (!s) return;
+    pctx.clearRect(0, 0, W, H); pctx.drawImage(s.canvas, 0, 0);
+    hearts = s.hearts; showHearts();
+    $('undoBtn').disabled = !undo.length;
+  }
+  function clearAll() {
+    snapshot();
+    pctx.clearRect(0, 0, W, H); hearts = []; showHearts();
+  }
+  var stroke = null;   // いまかいている線 {last, mid}
+  function strokeTo(p) {
+    var k = W / 1280;
+    pctx.globalCompositeOperation = 'source-over';
+    pctx.lineCap = 'round'; pctx.lineJoin = 'round';
+    pctx.strokeStyle = pen.color; pctx.fillStyle = pen.color; pctx.lineWidth = pen.size * k;
+    if (!stroke) {
+      snapshot();
+      pctx.beginPath(); pctx.arc(p.x, p.y, pen.size * k / 2, 0, TAU); pctx.fill();
+      stroke = { last: p, mid: p };
+      return;
+    }
+    var a = stroke.last;
+    if (Math.hypot(p.x - a.x, p.y - a.y) < 1.5) return;
+    var m = { x: (a.x + p.x) / 2, y: (a.y + p.y) / 2 };
+    pctx.beginPath(); pctx.moveTo(stroke.mid.x, stroke.mid.y); pctx.quadraticCurveTo(a.x, a.y, m.x, m.y); pctx.stroke();
+    stroke.last = p; stroke.mid = m;
+  }
+  function endStroke() {
+    if (!stroke) return;
+    pctx.beginPath(); pctx.moveTo(stroke.mid.x, stroke.mid.y); pctx.lineTo(stroke.last.x, stroke.last.y); pctx.stroke();
+    stroke = null;
+  }
+  var erasing = null;  // {last}
+  function eraseAt(p, r) {
+    if (!erasing) { snapshot(); erasing = { last: p }; }
+    pctx.save();
+    pctx.globalCompositeOperation = 'destination-out';
+    pctx.lineCap = 'round'; pctx.lineWidth = r * 2;
+    pctx.beginPath(); pctx.moveTo(erasing.last.x, erasing.last.y); pctx.lineTo(p.x, p.y); pctx.stroke();
+    pctx.beginPath(); pctx.arc(p.x, p.y, r, 0, TAU); pctx.fill();
+    pctx.restore();
+    erasing.last = p;
+    var before = hearts.length;
+    hearts = hearts.filter(function (h) { return Math.hypot(h.x - p.x, h.y - p.y) > r; });
+    if (hearts.length !== before) showHearts();
+  }
+
+  /* ---------- 手：形に合わせて動かす ---------- */
+  var hand = { raw: null, since: 0, active: null, pos: null, fired: false };
+  var cursor = null;   // 画面に出す目じるし
+  function leave(mode) {
+    if (mode === 'point') endStroke();
+    if (mode === 'open') erasing = null;
+  }
+  function onHand(lm, now) {
+    cursor = null;
+    if (!lm) {
+      leave(hand.active);
+      hand.raw = null; hand.active = null; hand.pos = null;
+      setMode(null);
+      return;
+    }
+    var s = handShape(lm);
+    if (s !== hand.raw) { hand.raw = s; hand.since = now; }
+    var held = now - hand.since;
+    var need = s === 'open' ? CFG.ERASE_HOLD_MS : CFG.HOLD_MS;
+    if (held >= need && hand.active !== s) {
+      leave(hand.active);
+      hand.active = s; hand.pos = null; hand.fired = false;
+    }
+    var live = hand.active === hand.raw;   // 形が変わりかけている間は、かくのも消すのも止めておく
+    setMode(hand.active);
+
+    if (hand.active === 'point') {
+      var tip = toScreen(lm[8]);
+      hand.pos = hand.pos ? { x: hand.pos.x + (tip.x - hand.pos.x) * CFG.SMOOTH, y: hand.pos.y + (tip.y - hand.pos.y) * CFG.SMOOTH } : tip;
+      if (live) strokeTo(hand.pos);
+      cursor = { kind: 'pen', x: hand.pos.x, y: hand.pos.y };
+    } else if (hand.active === 'open') {
+      var a = toScreen(lm[0]), b = toScreen(lm[5]), c = toScreen(lm[17]);
+      var palm = { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 };
+      var r = Math.max(28 * W / 1280, Math.hypot(b.x - c.x, b.y - c.y) * 0.8);
+      if (live) eraseAt(palm, r);
+      cursor = { kind: 'eraser', x: palm.x, y: palm.y, r: r };
+    } else if (hand.active === 'peace') {
+      var t1 = toScreen(lm[8]), t2 = toScreen(lm[12]);
+      var prog = live ? Math.min(1, (now - hand.since) / CFG.SHUTTER_HOLD_MS) : 0;
+      if (!hand.fired && !counting) cursor = { kind: 'shutter', x: (t1.x + t2.x) / 2, y: (t1.y + t2.y) / 2, p: prog };
+      if (prog >= 1 && !hand.fired) { hand.fired = true; startCountdown(); }
+    }
+  }
+  var MODE_TEXT = { point: 'かいている', fist: 'かかずに動かしている', open: '消しゴム', peace: 'ピースをキープで撮影', other: 'かかずに動かしている' };
+  var lastMode;
+  function setMode(m) {
+    if (m === lastMode) return; lastMode = m;
+    $('badge').textContent = m ? MODE_TEXT[m] : '手をカメラに映してね';
+    var rows = document.querySelectorAll('.how tr');
+    for (var i = 0; i < rows.length; i++) rows[i].classList.toggle('on', rows[i].dataset.m === m);
+  }
+
+  /* ---------- 顔：片目のウィンクを見つける ---------- */
+  // a と b は左右の目の「まばたき」の値（0〜1）。片目だけ閉じた状態が少しつづいたら、1 回だけ true を返す
+  function winkStep(st, a, b, now) {
+    var hi = Math.max(a, b), gap = hi - Math.min(a, b);
+    if (hi > CFG.WINK_CLOSED && gap > CFG.WINK_GAP) {
+      if (!st.since) st.since = now;
+      if (st.armed && now - st.since >= CFG.WINK_HOLD_MS && now - st.last >= CFG.WINK_COOLDOWN_MS) {
+        st.armed = false; st.last = now;
+        return true;
+      }
+    } else {
+      st.since = 0;
+      if (gap < CFG.WINK_REARM_GAP) st.armed = true;
+    }
+    return false;
+  }
+  var wink = { since: 0, armed: true, last: -1e9 };
+  // 目の開きぐあい（上下のまぶたの間 ÷ 目の横幅）。小さいほうが閉じている目
+  function eyeInfo(lm, outer, inner, top, bottom) {
+    var ar = W / H;
+    var d = function (i, j) { return Math.hypot((lm[i].x - lm[j].x) * ar, lm[i].y - lm[j].y); };
+    return { open: d(top, bottom) / (d(outer, inner) || 1e-6), cx: (lm[outer].x + lm[inner].x) / 2, cy: (lm[outer].y + lm[inner].y) / 2 };
+  }
+  function blink(result, name) {
+    var cats = result.faceBlendshapes && result.faceBlendshapes[0] && result.faceBlendshapes[0].categories || [];
+    for (var i = 0; i < cats.length; i++) if (cats[i].categoryName === name) return cats[i].score;
+    return 0;
+  }
+  function onFace(result, now) {
+    var lm = result && result.faceLandmarks && result.faceLandmarks[0];
+    if (!lm) { wink.since = 0; return; }
+    if (!winkStep(wink, blink(result, 'eyeBlinkLeft'), blink(result, 'eyeBlinkRight'), now)) return;
+    // どちらの目を閉じたかは、目のまわりの点から決める（閉じた目の場所にハートを置くため）
+    var e1 = eyeInfo(lm, 33, 133, 159, 145), e2 = eyeInfo(lm, 263, 362, 386, 374);
+    var e = e1.open < e2.open ? e1 : e2;
+    var eyeDist = Math.hypot((e1.cx - e2.cx) * W, (e1.cy - e2.cy) * H);
+    addHeart((1 - e.cx) * W, e.cy * H, eyeDist, now);
+  }
+  function addHeart(x, y, eyeDist, now) {
+    snapshot();
+    var j = eyeDist * 0.3;
+    hearts.push({
+      x: x + (Math.random() * 2 - 1) * j, y: y + (Math.random() * 2 - 1) * j,
+      s: Math.max(18 * W / 1280, eyeDist * (0.3 + Math.random() * 0.12)),
+      rot: (Math.random() * 2 - 1) * 0.35, born: now
+    });
+    showHearts();
+    flashRow('wink');
+  }
+  function showHearts() { $('heartsN').textContent = hearts.length; }
+  function flashRow(m) {
+    var row = document.querySelector('.how tr[data-m="' + m + '"]'); if (!row) return;
+    row.classList.add('on'); setTimeout(function () { row.classList.remove('on'); }, 700);
+  }
+
+  /* ---------- 画面にかさねる絵（ハートと目じるし） ---------- */
+  function heartPath(c, x, y, s, rot) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+    c.beginPath();
+    c.moveTo(0, 0.95);
+    c.bezierCurveTo(-1.45, 0.0, -1.0, -0.98, -0.48, -0.98);
+    c.bezierCurveTo(-0.2, -0.98, 0, -0.78, 0, -0.52);
+    c.bezierCurveTo(0, -0.78, 0.2, -0.98, 0.48, -0.98);
+    c.bezierCurveTo(1.0, -0.98, 1.45, 0.0, 0, 0.95);
+    c.closePath();
+    c.restore();
+  }
+  function drawHearts(c, now, still) {
+    for (var i = 0; i < hearts.length; i++) {
+      var h = hearts[i], t = still ? 1 : Math.min(1, (now - h.born) / 320);
+      var u = t - 1, pop = 1 + 2.7 * u * u * u + 1.7 * u * u;   // 少し大きくふくらんでから落ちつく
+      heartPath(c, h.x, h.y, h.s * Math.max(0.05, pop), h.rot);
+      c.fillStyle = HEART; c.fill();
+      c.lineWidth = Math.max(2, h.s * 0.12); c.strokeStyle = '#FEFEF8'; c.lineJoin = 'round'; c.stroke();
+    }
+  }
+  function renderFx(now) {
+    fctx.clearRect(0, 0, W, H);
+    drawHearts(fctx, now, false);
+    if (!cursor || paused) return;
+    var k = W / 1280;
+    if (cursor.kind === 'pen') {
+      fctx.beginPath(); fctx.arc(cursor.x, cursor.y, pen.size * k / 2 + 5 * k, 0, TAU);
+      fctx.lineWidth = 3 * k; fctx.strokeStyle = '#FEFEF8'; fctx.stroke();
+    } else if (cursor.kind === 'eraser') {
+      fctx.beginPath(); fctx.arc(cursor.x, cursor.y, cursor.r, 0, TAU);
+      fctx.fillStyle = 'rgba(254,254,248,0.16)'; fctx.fill();
+      fctx.setLineDash([10 * k, 8 * k]); fctx.lineWidth = 3 * k; fctx.strokeStyle = '#FEFEF8'; fctx.stroke(); fctx.setLineDash([]);
+    } else if (cursor.kind === 'shutter') {
+      var r = 46 * k;
+      fctx.lineWidth = 8 * k; fctx.lineCap = 'round';
+      fctx.beginPath(); fctx.arc(cursor.x, cursor.y, r, 0, TAU); fctx.strokeStyle = 'rgba(254,254,248,0.35)'; fctx.stroke();
+      fctx.beginPath(); fctx.arc(cursor.x, cursor.y, r, -Math.PI / 2, -Math.PI / 2 + TAU * cursor.p); fctx.strokeStyle = '#FF6B6B'; fctx.stroke();
+    }
+  }
+
+  /* ---------- 写真を撮る ---------- */
+  // 画面と同じ向き（鏡の向き）で、映像・かいた線・ハートを 1 枚に重ねる
+  function compose() {
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d');
+    x.save(); x.translate(W, 0); x.scale(-1, 1); x.drawImage(video, 0, 0, W, H); x.restore();
+    x.drawImage(paint, 0, 0);
+    drawHearts(x, 0, true);
+    return c;
+  }
+  function startCountdown() {
+    if (counting || paused || !running) return;
+    counting = true; $('shotBtn').disabled = true;
+    var n = 3, el = $('count');
+    el.hidden = false; el.textContent = n;
+    var timer = setInterval(function () {
+      n--;
+      if (n > 0) { el.textContent = n; return; }
+      clearInterval(timer); el.hidden = true;
+      takePhoto();
+    }, 1000);
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function takePhoto() {
+    var url = compose().toDataURL('image/jpeg', 0.92);
+    var f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+    var d = new Date();
+    $('shotImg').src = url;
+    $('saveLink').href = url;
+    $('saveLink').download = 'oekaki-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '.jpg';
+    leave(hand.active); hand.raw = null; hand.active = null; cursor = null;
+    paused = true; counting = false;
+    $('shotCover').hidden = false;
+    $('backBtn').focus();
+  }
+  function closeShot() {
+    $('shotCover').hidden = true; $('shotImg').removeAttribute('src'); $('saveLink').removeAttribute('href');
+    paused = false; $('shotBtn').disabled = false;
+  }
+
+  /* ---------- 始める ---------- */
+  function fit() {
+    var wrap = $('stageWrap').getBoundingClientRect();
+    var narrow = window.matchMedia('(max-width: 980px)').matches;
+    var availH = narrow ? window.innerHeight * 0.7 : window.innerHeight - wrap.top - 24;
+    var w = Math.max(240, Math.min(wrap.width, availH * W / H));
+    stage.style.width = w + 'px'; stage.style.aspectRatio = W + ' / ' + H;
+  }
+  function msg(t) { $('startMsg').textContent = t; }
+  async function makeTask(vision, files, kind) {
+    var make = function (delegate) {
+      return kind === 'hand'
+        ? vision.HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: HAND_MODEL, delegate: delegate }, runningMode: 'VIDEO', numHands: 1 })
+        : vision.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: FACE_MODEL, delegate: delegate }, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true });
+    };
+    try { return await make('GPU'); } catch (e) { return await make('CPU'); }
+  }
+  async function start() {
+    $('startBtn').disabled = true;
+    try {
+      msg('カメラを準備しています');
+      var stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false });
+      video.srcObject = stream;
+      await video.play();
+    } catch (e) {
+      console.error(e);
+      msg('カメラを使えませんでした。アドレスバーのカメラのマークから許可して、もう一度押してください。');
+      $('startBtn').disabled = false;
+      return;
+    }
+    W = video.videoWidth || 1280; H = video.videoHeight || 720;
+    paint.width = fx.width = W; paint.height = fx.height = H;
+    fit();
+    try {
+      msg('手と顔を認識する AI を読み込んでいます（はじめは少し時間がかかります）');
+      var vision = await import(VISION + '/vision_bundle.mjs');
+      var files = await vision.FilesetResolver.forVisionTasks(VISION + '/wasm');
+      var tasks = await Promise.all([makeTask(vision, files, 'hand'), makeTask(vision, files, 'face')]);
+      handLm = tasks[0]; faceLm = tasks[1];
+    } catch (e) {
+      console.error(e);
+      msg('AI を読み込めませんでした。ページを開き直して、もう一度ためしてください。');
+      $('startBtn').disabled = false;
+      return;
+    }
+    $('startCover').hidden = true; $('badge').hidden = false; $('heartsBox').hidden = false;
+    $('shotBtn').disabled = false; $('clearBtn').disabled = false;
+    running = true; setMode(null);
+    requestAnimationFrame(tick);
+  }
+  var lastVideoT = -1, lastTs = 0, frame = 0;
+  function tick() {
+    requestAnimationFrame(tick);
+    var now = performance.now();
+    if (!paused && !manual && video.readyState >= 2 && video.currentTime !== lastVideoT) {
+      lastVideoT = video.currentTime; frame++;
+      var ts = Math.max(now, lastTs + 1); lastTs = ts;
+      try {
+        var hr = handLm.detectForVideo(video, ts);
+        onHand(hr.landmarks && hr.landmarks[0] || null, now);
+        if (frame % 2 === 0) onFace(faceLm.detectForVideo(video, ts), now);   // 顔は 1 コマおきで足りる
+      } catch (e) { console.error(e); }
+    }
+    renderFx(now);
+  }
+
+  /* ---------- ボタン ---------- */
+  function pressGroup(box, btn) {
+    var all = box.querySelectorAll('button');
+    for (var i = 0; i < all.length; i++) all[i].setAttribute('aria-pressed', all[i] === btn ? 'true' : 'false');
+  }
+  COLORS.forEach(function (c, i) {
+    var b = document.createElement('button');
+    b.style.setProperty('--c', c); b.setAttribute('aria-label', COLOR_NAMES[i]); b.title = COLOR_NAMES[i];
+    b.setAttribute('aria-pressed', c === pen.color ? 'true' : 'false');
+    b.addEventListener('click', function () { pen.color = c; pressGroup($('swatches'), b); });
+    $('swatches').appendChild(b);
+  });
+  SIZES.forEach(function (s) {
+    var b = document.createElement('button');
+    b.textContent = s[0]; b.setAttribute('aria-pressed', s[1] === pen.size ? 'true' : 'false');
+    b.addEventListener('click', function () { pen.size = s[1]; pressGroup($('sizes'), b); });
+    $('sizes').appendChild(b);
+  });
+  $('startBtn').addEventListener('click', start);
+  $('shotBtn').addEventListener('click', startCountdown);
+  $('undoBtn').addEventListener('click', function () { endStroke(); erasing = null; undoOnce(); });
+  $('clearBtn').addEventListener('click', function () { endStroke(); erasing = null; clearAll(); });
+  $('backBtn').addEventListener('click', closeShot);
+  window.addEventListener('resize', fit);
+  fit();
+
+  // 動作の確認用（手や顔の点を外から入れて、かく・消す・ハート・撮影を試す）
+  window.__oekaki = {
+    CFG: CFG, manual: function (v) { manual = v; }, handShape: handShape, winkStep: winkStep, onHand: onHand, onFace: onFace, compose: compose,
+    state: function () { return { hearts: hearts.length, undo: undo.length, mode: hand.active, paused: paused, counting: counting, W: W, H: H }; },
+    detect: function (img) { var ts = lastTs = lastTs + 1; return { hand: handLm.detectForVideo(img, ts), face: faceLm.detectForVideo(img, ts) }; }
+  };
+})();
+</script>
+</body>
+</html>
